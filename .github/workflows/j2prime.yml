@@ -1,0 +1,72 @@
+name: TWRP J2 Prime
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    timeout-minutes: 350
+    defaults:
+      run:
+        shell: bash
+    env:
+      USER: root
+      LC_ALL: C
+      ALLOW_MISSING_DEPENDENCIES: "true"
+    steps:
+      - name: Siapkan alat
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            git curl ca-certificates python2 python-is-python2 python3 \
+            openjdk-8-jdk bc bison flex build-essential gcc-multilib g++-multilib \
+            lib32ncurses5-dev lib32z1-dev libncurses5 libssl-dev libxml2-utils \
+            xsltproc zip unzip rsync cpio lzma xz-utils file
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          chmod +x /usr/local/bin/repo
+          git config --global user.name builder
+          git config --global user.email builder@example.com
+          git config --global color.ui false
+
+      - name: Unduh source TWRP
+        run: |
+          mkdir twrp && cd twrp
+          python3 /usr/local/bin/repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_omni -b twrp-9.0
+          python3 /usr/local/bin/repo sync -c --no-tags --no-clone-bundle --force-sync -j4
+
+      - name: Ambil device tree J2 Prime
+        run: |
+          git clone --depth=1 -b twrp-6.0 https://github.com/almondnguyen/twrp_device_samsung_grandpplte twrp/device/samsung/grandpplte
+
+      - name: Build recovery
+        run: |
+          cd twrp
+          set +e
+          source build/envsetup.sh
+          lunch omni_grandpplte-eng || exit 1
+          make recoveryimage -j4 2>&1 | tee ../build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Kemas untuk Odin
+        run: |
+          cd twrp/out/target/product/grandpplte
+          ls -l recovery.img
+          tar -cf twrp-j2prime.tar recovery.img
+
+      - name: Upload hasil
+        uses: actions/upload-artifact@v4
+        with:
+          name: twrp-j2prime
+          path: |
+            twrp/out/target/product/grandpplte/recovery.img
+            twrp/out/target/product/grandpplte/twrp-j2prime.tar
+
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-build
+          path: build.log
+          if-no-files-found: ignore
