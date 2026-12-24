@@ -41,6 +41,8 @@ jobs:
           git clone --depth=1 -b twrp-6.0 https://github.com/almondnguyen/twrp_device_samsung_grandpplte twrp/device/samsung/grandpplte
           sed -i "/^PLATFORM_SDK_VERSION\|^TARGET_GLOBAL_C/d" twrp/device/samsung/grandpplte/BoardConfig.mk
           sed -i 's/(OUT)/(PRODUCT_OUT)/' twrp/device/samsung/grandpplte/Android.mk
+          printf '\n$(INSTALLED_BOOTIMAGE_TARGET):\n\ttouch $@\n' >> twrp/device/samsung/grandpplte/bootimg.mk
+          sed -i '/INTERNAL_MKBOOTIMG_VERSION_ARGS/d' twrp/device/samsung/grandpplte/bootimg.mk
 
       - name: Build recovery
         run: |
