@@ -39,7 +39,7 @@ jobs:
       - name: Ambil device tree J2 Prime
         run: |
           git clone --depth=1 -b twrp-6.0 https://github.com/almondnguyen/twrp_device_samsung_grandpplte twrp/device/samsung/grandpplte
-          sed -i "/^PLATFORM_SDK_VERSION/d" twrp/device/samsung/grandpplte/BoardConfig.mk
+          sed -i "/^PLATFORM_SDK_VERSION\|^TARGET_GLOBAL_C/d" twrp/device/samsung/grandpplte/BoardConfig.mk
 
       - name: Build recovery
         run: |
